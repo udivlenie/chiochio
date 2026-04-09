@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Чио Чио — Японские парикмахерские Челябинск</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Подключаем иконки Lucide -->
+    <script src="https://unpkg.com/lucide@0.321.0"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; scroll-behavior: smooth; }
+        .map-container iframe { filter: grayscale(0.2) contrast(1.1); transition: all 0.5s ease; }
+        .bento-card { transition: transform 0.3s ease, box-shadow 0.3s ease; }
+        .bento-card:hover { transform: translateY(-5px); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1); }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #DE2B2B; border-radius: 10px; }
+    </style>
+</head>
+<body class="bg-slate-50">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Компонент-обертка для иконок Lucide, чтобы избежать проблем с инициализацией
+        const Icon = ({ name, size = 24, className = "" }) => {
+            const iconRef = useRef(null);
+            
+            useEffect(() => {
+                if (window.lucide && iconRef.current) {
+                    window.lucide.createIcons({
+                        attrs: {
+                            stroke: "currentColor",
+                            "stroke-width": 2,
+                            "stroke-linecap": "round",
+                            "stroke-linejoin": "round"
+                        }
+                    });
+                }
+            }, [name]);
+
+            return <i data-lucide={name} className={className} style={{ width: size, height: size, display: 'inline-block' }}></i>;
+        };
+
+        const locations = [
+            { id: 1, addr: 'ул. Новороссийская, 102', lat: 55.1245, lng: 61.4582 },
+            { id: 2, addr: 'ул. Новороссийская, 9', lat: 55.1321, lng: 61.4412 },
+            { id: 3, addr: 'ул. Гагарина, 27', lat: 55.1385, lng: 61.4321 },
+            { id: 4, addr: 'ул. Энергетиков, 21Б', lat: 55.1298, lng: 61.4288 },
+            { id: 5, addr: 'ул. Овчинникова, 12', lat: 55.1482, lng: 61.4012 },
+            { id: 6, addr: 'ул. Гагарина, 4', lat: 55.1512, lng: 61.4356 },
+            { id: 7, addr: 'ул. Коммунаров, 17', lat: 55.1421, lng: 61.4489 },
+            { id: 8, addr: 'просп. Победы, 13', lat: 55.1782, lng: 61.4234 },
+            { id: 9, addr: 'ул. Энгельса, 44В', lat: 55.1598, lng: 61.3912 },
+            { id: 10, addr: 'просп. Ленина, 86', lat: 55.1582, lng: 61.3785 },
+            { id: 11, addr: 'ул. Труда, 166', lat: 55.1689, lng: 61.3982 },
+            { id: 12, addr: 'просп. Победы, 168', lat: 55.1845, lng: 61.3921 },
+            { id: 13, addr: 'ул. Академика Макеева, 17', lat: 55.1612, lng: 61.2856 },
+            { id: 14, addr: 'просп. Родионова, 11', lat: 55.1821, lng: 61.2745 },
+            { id: 15, addr: 'ул. 3-го Интернационала, 119', lat: 55.1656, lng: 61.4112 },
+            { id: 16, addr: 'ул. Братьев Кашириных, 102', lat: 55.1765, lng: 61.3212 },
+            { id: 17, addr: 'Комсомольский просп., 103', lat: 55.1921, lng: 61.3121 },
+            { id: 18, addr: 'ул. Красного Урала, 8', lat: 55.1982, lng: 61.3545 },
+            { id: 19, addr: 'просп. Победы, 348', lat: 55.1912, lng: 61.2912 }
+        ];
+
+        function App() {
+            const [activeCoords, setActiveCoords] = useState({ lat: 55.1598, lng: 61.4025, zoom: 11 });
+            const [isScrolled, setIsScrolled] = useState(false);
+            const { useRef } = React;
+
+            useEffect(() => {
+                const handleScroll = () => setIsScrolled(window.scrollY > 50);
+                window.addEventListener('scroll', handleScroll);
+                // Инициализация иконок после рендера
+                if (window.lucide) window.lucide.createIcons();
+                return () => window.removeEventListener('scroll', handleScroll);
+            }, []);
+
+            // Повторная инициализация иконок при смене координат (обновление списка)
+            useEffect(() => {
+                if (window.lucide) window.lucide.createIcons();
+            }, [activeCoords]);
+
+            return (
+                <div className="min-h-screen">
+                    {/* Навигация */}
+                    <nav className={`fixed w-full z-50 transition-all duration-300 ${isScrolled ? 'bg-white shadow-md py-3' : 'bg-transparent py-5'}`}>
+                        <div className="max-w-6xl mx-auto px-6 flex justify-between items-center">
+                            <div className="flex items-center gap-2">
+                                <div className="bg-[#DE2B2B] w-10 h-10 rounded-full flex items-center justify-center text-white font-black text-xs rotate-[-10deg]">ЧЧ</div>
+                                <span className="font-black text-xl tracking-tighter text-[#1a2332]">ЧИО ЧИО</span>
+                            </div>
+                            <div className="hidden md:flex gap-8 text-sm font-bold uppercase tracking-wider text-slate-600">
+                                <a href="#services" className="hover:text-[#DE2B2B]">Услуги</a>
+                                <a href="#promos" className="hover:text-[#DE2B2B]">Акции</a>
+                                <a href="#map" className="hover:text-[#DE2B2B]">Карта</a>
+                            </div>
+                            <a href="tel:+73512250814" className="bg-[#1a2332] text-white px-5 py-2 rounded-full text-sm font-bold flex items-center gap-2">
+                                <i data-lucide="phone" size="14"></i>
+                                +7 (351) 225-08-14
+                            </a>
+                        </div>
+                    </nav>
+
+                    {/* Главный экран */}
+                    <section className="pt-32 pb-20 px-6 bg-white overflow-hidden">
+                        <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-12 items-center">
+                            <div className="space-y-8">
+                                <span className="bg-red-100 text-[#DE2B2B] px-4 py-1 rounded-full text-xs font-black uppercase tracking-widest inline-block">Японские технологии</span>
+                                <h1 className="text-6xl md:text-8xl font-black text-[#1a2332] leading-tight tracking-tighter">
+                                    СТРИЖКИ <br/>
+                                    <span className="text-[#DE2B2B]">ОТ 500 ₽</span>
+                                </h1>
+                                <p className="text-slate-500 text-lg max-w-md">Быстро, качественно и стерильно. Стрижка за 15 минут с системой воздушного мытья головы.</p>
+                                <button onClick={() => document.getElementById('map').scrollIntoView({behavior:'smooth'})} className="bg-[#1a2332] text-white px-8 py-4 rounded-2xl font-black flex items-center gap-3 hover:scale-105 transition-transform group">
+                                    НАЙТИ САЛОН <i data-lucide="chevron-right" className="group-hover:translate-x-1 transition-transform"></i>
+                                </button>
+                            </div>
+                            <div className="relative">
+                                <div className="bg-[#DE2B2B] rounded-[3rem] aspect-square flex items-center justify-center text-white p-12 overflow-hidden relative">
+                                    <div className="z-10 text-center">
+                                        <i data-lucide="clock" size="80" className="mx-auto mb-6 opacity-50 block" style={{width: 80, height: 80}}></i>
+                                        <h3 className="text-4xl font-black mb-2 tracking-tighter">15 МИНУТ</h3>
+                                        <p className="font-bold opacity-80 uppercase text-xs tracking-widest">СРЕДНЕЕ ВРЕМЯ</p>
+                                    </div>
+                                    <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -mr-20 -mt-20"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Популярные услуги */}
+                    <section id="services" className="py-24 bg-slate-50 px-6">
+                        <div className="max-w-6xl mx-auto">
+                            <h2 className="text-4xl font-black text-[#1a2332] mb-12 text-center md:text-left tracking-tight">Популярные услуги</h2>
+                            <div className="grid md:grid-cols-3 gap-6">
+                                {[
+                                    { title: "Стрижки", price: "от 500 ₽", desc: "Мужская, женская, детская", icon: "star" },
+                                    { title: "Маникюр", price: "от 800 ₽", desc: "Аппаратный и классика", icon: "sparkles" },
+                                    { title: "Окрашивание", price: "от 1600 ₽", desc: "Любая сложность", icon: "heart" }
+                                ].map((item, idx) => (
+                                    <div key={idx} className="bg-white p-8 rounded-[2rem] shadow-sm border border-slate-100 bento-card">
+                                        <div className="text-[#DE2B2B] mb-6">
+                                            <i data-lucide={item.icon} size="32"></i>
+                                        </div>
+                                        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">{item.desc}</p>
+                                        <h3 className="text-2xl font-black text-[#1a2332] mb-4">{item.title}</h3>
+                                        <p className="text-3xl font-black text-[#DE2B2B]">{item.price}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Акции (Bento Grid) */}
+                    <section id="promos" className="py-24 bg-[#1a2332] px-6">
+                        <div className="max-w-6xl mx-auto text-center md:text-left">
+                            <h2 className="text-4xl font-black text-white mb-12 tracking-tight">Наши акции</h2>
+                            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 auto-rows-[200px]">
+                                <div className="md:col-span-1 bg-[#DE2B2B] rounded-[2rem] p-8 text-white flex flex-col justify-between bento-card">
+                                    <h3 className="text-xl font-black uppercase leading-tight">Детские<br/>стрижки</h3>
+                                    <p className="text-2xl font-black">400 ₽</p>
+                                </div>
+                                <div className="md:col-span-2 md:row-span-2 bg-white rounded-[2.5rem] p-10 flex flex-col justify-between bento-card relative overflow-hidden">
+                                    <div className="z-10">
+                                        <span className="bg-red-50 text-[#DE2B2B] px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">Программа лояльности</span>
+                                        <h3 className="text-5xl font-black text-[#1a2332] mt-6 leading-none tracking-tighter">КОПИ<br/>БАЛЛЫ</h3>
+                                        <p className="text-slate-500 mt-4 font-medium">Каждая 6-я стрижка БЕСПЛАТНО</p>
+                                    </div>
+                                    <i data-lucide="gift" style={{width: 120, height: 120}} className="absolute bottom-[-20px] right-[-20px] text-slate-100 -rotate-12"></i>
+                                </div>
+                                <div className="md:col-span-1 bg-[#232d3d] rounded-[2rem] p-8 text-white bento-card">
+                                    <h3 className="text-lg font-black uppercase leading-tight">Скидка<br/>пенсионерам</h3>
+                                    <p className="text-sm opacity-60 mt-2 font-bold">Будни до 12:00</p>
+                                </div>
+                                <div className="md:col-span-1 bg-white/10 border border-white/10 rounded-[2rem] p-8 text-white bento-card">
+                                    <h3 className="text-lg font-black uppercase leading-tight">Счастливые<br/>часы</h3>
+                                    <i data-lucide="clock" className="mt-4 opacity-30" style={{width: 40, height: 40}}></i>
+                                </div>
+                                <div className="md:col-span-1 bg-[#DE2B2B] rounded-[2rem] p-8 text-white bento-card">
+                                    <h3 className="text-lg font-black uppercase leading-tight text-white/90">Скидка 300 ₽</h3>
+                                    <p className="text-xs mt-2 uppercase tracking-widest font-black">На окрашивание</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Карта и Контакты */}
+                    <section id="map" className="py-24 bg-white px-6">
+                        <div className="max-w-6xl mx-auto">
+                            <div className="flex flex-col lg:flex-row bg-slate-50 rounded-[3rem] overflow-hidden shadow-xl border border-slate-100 min-h-[600px]">
+                                <div className="lg:w-1/3 p-10 flex flex-col bg-white">
+                                    <h2 className="text-3xl font-black text-[#1a2332] mb-2 tracking-tight">Где мы?</h2>
+                                    <p className="text-slate-400 text-xs font-bold uppercase tracking-widest mb-8">Челябинск</p>
+                                    
+                                    <div className="overflow-y-auto flex-1 custom-scrollbar pr-4 space-y-3">
+                                        {locations.map(loc => (
+                                            <button 
+                                                key={loc.id}
+                                                onClick={() => setActiveCoords({ lat: loc.lat, lng: loc.lng, zoom: 16 })}
+                                                className={`w-full text-left p-4 rounded-2xl transition-all duration-300 border flex items-start gap-3 ${activeCoords.lat === loc.lat ? 'bg-[#1a2332] text-white border-[#1a2332]' : 'bg-slate-50 hover:bg-slate-100 border-transparent'}`}
+                                            >
+                                                <i data-lucide="map-pin" className={activeCoords.lat === loc.lat ? 'text-[#DE2B2B]' : 'text-slate-400'} style={{width: 16, height: 16, marginTop: 2}}></i>
+                                                <span className="text-sm font-bold leading-tight">{loc.addr}</span>
+                                            </button>
+                                        ))}
+                                    </div>
+
+                                    <div className="mt-8 pt-6 border-t border-slate-100">
+                                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Единый номер</p>
+                                        <p className="text-xl font-black text-[#1a2332] tracking-tighter">+7 (351) 225-08-14</p>
+                                    </div>
+                                </div>
+                                <div className="lg:w-2/3 h-[400px] lg:h-auto map-container">
+                                    <iframe 
+                                        src={`https://yandex.ru/map-widget/v1/?ll=${activeCoords.lng}%2C${activeCoords.lat}&z=${activeCoords.zoom}&text=Чио+Чио+парикмахерская&mode=search`}
+                                        width="100%" 
+                                        height="100%" 
+                                        frameBorder="0"
+                                        allowFullScreen={true}
+                                    ></iframe>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Футер */}
+                    <footer className="bg-[#0c111a] py-12 px-6">
+                        <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
+                            <p className="text-slate-500 text-[10px] font-black uppercase tracking-widest">© 2026 ЧИО ЧИО ЧЕЛЯБИНСК</p>
+                            <div className="flex gap-8 text-slate-500 text-[10px] font-black uppercase tracking-widest">
+                                <a href="#" className="hover:text-white transition-colors">Политика</a>
+                                <a href="#" className="hover:text-white transition-colors">Оферта</a>
+                                <a href="https://chio-chio.ru" target="_blank" className="hover:text-white transition-colors">chio-chio.ru</a>
+                            </div>
+                        </div>
+                    </footer>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
